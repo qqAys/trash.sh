@@ -8,7 +8,7 @@ set -euo pipefail
 
 # === Configuration ===
 TRASH_DIR="$HOME/.trash"
-VERSION="1.1.0"
+VERSION="1.1.1"
 
 # === Helper Functions ===
 
