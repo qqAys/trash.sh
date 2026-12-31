@@ -40,7 +40,7 @@ You will receive a confirmation prompt before "deletion."
 
 To empty the trash, use the `-c` parameter:
 ```bash
-$ alias delete="/~/trash.sh"
+$ alias delete="~/trash.sh"
 $ delete -c
 ```
 You will be prompted to confirm the emptying of the trash, and its contents will be displayed before deletion.

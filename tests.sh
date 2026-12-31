@@ -20,7 +20,7 @@ HOME="$TEST_HOME" "$SCRIPT" --dry-run "test_dry.txt" > /dev/null 2>&1
 
 echo "Test 2: --version"
 v=$(HOME="$TEST_HOME" "$SCRIPT" --version 2>&1)
-[ "$v" = "trash.sh v1.1.0" ] && pass "version correct" || fail "version: $v"
+[ "$v" = "trash.sh v1.1.1" ] && pass "version correct" || fail "version: $v"
 
 echo "Test 3: --help includes dry-run"
 HELP_OUT=$(HOME="$TEST_HOME" "$SCRIPT" --help 2>&1)

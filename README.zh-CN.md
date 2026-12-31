@@ -42,7 +42,7 @@ rm file1 file2 directory1
 
 要清空垃圾桶，请使用 `-c` 参数：
 ```bash
-$ alias delete="/~/trash.sh"
+$ alias delete="~/trash.sh"
 $ delete -c
 ```
 垃圾桶会被您一览无余，并被提示确认清空操作。
