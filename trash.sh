@@ -160,7 +160,7 @@ cmd_restore() {
     if [ "$CONFIRM" = "y" ] || [ "$CONFIRM" = "Y" ]; then
         # Determine original location by stripping timestamp suffix
         local original_name
-        original_name=$(echo "$basename_name" | sed 's/-[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}_[0-9]\{2\}-[0-9]\{2\}-[0-9]\{2\}$//')
+        original_name="${basename_name%-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-9]-[0-9][0-9]}"
         
         if [ -e "$original_name" ]; then
             echo "Warning: '${original_name}' already exists at the original location!"
