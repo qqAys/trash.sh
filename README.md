@@ -36,32 +36,52 @@ You will receive a confirmation prompt before "deletion."
 
 ### Emptying the Trash
 
-**Emptying the trash involves calling `/bin/rm` with the `-rf` parameter to clear the `~/.trash` folder. This action is irreversible.**
+**Emptying the trash permanently deletes all items. This action is irreversible.**
 
 To empty the trash, use the `-c` parameter:
-
 ```bash
-rm -c
+$ alias delete="/~/trash.sh"
+$ delete -c
 ```
 You will be prompted to confirm the emptying of the trash, and its contents will be displayed before deletion.
 
-## Trash Structure
-Files you "delete" will be renamed with the current timestamp and moved (`mv`) to the `~/.trash` folder. If you "delete" a directory, its contents will not be renamed. The structure of the trash looks like this:
+### Trash Commands
 
+The script supports several commands in addition to the basic safe-delete behavior:
+
+- `trash.sh --list` -- List all items in the trash with sizes
+- `trash.sh --restore NAME` -- Restore a file from trash
+- `trash.sh --dry-run FILE` -- Preview deletion without executing
+- `trash.sh --help` -- Show usage information
+- `trash.sh --version` -- Show version
+
+### Trash Structure
+
+Files you delete will be renamed with the current timestamp and moved to the `~/.trash` folder. If you delete a directory, its contents will not be renamed. The structure of the trash looks like this:
 ```bash
 $ tree .trash/
 
 .trash/
-├── test_dir_1-2024-06-18_09-10-12
-│   └── test_file.txt
-├── test_file_1.txt-2024-06-18_09-10-12
-└── test_file_2.txt-2024-06-18_09-10-12
++-- test_dir_1-2024-06-18_09-10-12
+|   +-- test_file.txt
++-- test_file_1.txt-2024-06-18_09-10-12
++-- test_file_2.txt-2024-06-18_09-10-12
 
 1 directory, 3 files
 ```
 
-## Note ⚠️
-Using `trash.sh` does not guarantee that data or files will be securely "deleted." You should still back up important data to ensure its safety.
+### Restoring Files
+
+To restore a file, use `trash.sh --restore` followed by the **base filename** (without timestamp):
+
+```bash
+trash.sh --restore myfile.txt
+```
+
+The script will find the latest version of that file in the trash and prompt for confirmation before restoring.
+
+## Note
+Using trash.sh does not guarantee that data or files will be securely deleted. You should still back up important data to ensure its safety.
 
 ## License
 This project is licensed under the MIT License - see the [LICENSE](./LICENSE) file for details.

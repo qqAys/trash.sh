@@ -61,9 +61,9 @@ escape_filename() {
 # Count files and directories in trash
 count_trash() {
     local file_count dir_count total_size
-    file_count=$(find "$TRASH_DIR" -type f 2>/dev/null | wc -l | tr -d ' ')
-    dir_count=$(find "$TRASH_DIR" -mindepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
-    total_size=$(du -sh "$TRASH_DIR" 2>/dev/null | cut -f1)
+    file_count=$(find "$TRASH_DIR" -mindepth 1 -maxdepth 1 -type f 2>/dev/null | wc -l | tr -d ' ')
+    dir_count=$(find "$TRASH_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+    total_size=$(du -sh "$TRASH_DIR" 2>/dev/null | cut -f1 | tr -d ' ')
     echo "${file_count:-0} files, ${dir_count:-0} directories, ${total_size:-0} total"
 }
 
@@ -220,7 +220,8 @@ case "${1:-}" in
         exit 0
         ;;
     -n|--dry-run)
-        # Skip and fall through to normal delete mode for preview
+        # FIX: Set DRY_RUN flag before shifting
+        DRY_RUN=true
         shift
         ;;
     -*)
@@ -240,7 +241,7 @@ if [ $# -eq 0 ]; then
 fi
 
 # Get dry-run flag
-DRY_RUN=false
+DRY_RUN="${DRY_RUN:-false}"
 ITEMS_TO_TRASH=()
 
 # Parse items (ignore --dry-run if still in args)
@@ -273,7 +274,7 @@ for FILE in "${ITEMS_TO_TRASH[@]}"; do
 done
 
 # Confirm operation
-if [ "$DRY_RUN" = false ]; then
+if [ "$DRY_RUN" = "false" ]; then
     echo -n "Are you sure? [Y/N]: "
     read -r CONFIRM_MOVE
     if [ "$CONFIRM_MOVE" != "Y" ] && [ "$CONFIRM_MOVE" != "y" ]; then
@@ -283,6 +284,9 @@ if [ "$DRY_RUN" = false ]; then
 fi
 
 # Move items to trash
+if [ "$DRY_RUN" = "true" ]; then
+    echo "[DRY RUN] No files were actually deleted."
+else
 for FILE in "${ITEMS_TO_TRASH[@]}"; do
     if [ -e "$FILE" ] || [ -L "$FILE" ]; then
         BASENAME=$(basename "$FILE")
@@ -314,5 +318,6 @@ for FILE in "${ITEMS_TO_TRASH[@]}"; do
         echo "Warning: '${FILE}' does not exist."
     fi
 done
+fi
 
 echo "Done."
