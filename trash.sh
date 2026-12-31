@@ -55,7 +55,7 @@ init_trash() {
 
 # Escape filename for safe display
 escape_filename() {
-    echo "$1" | sed 's/"/\\"/g'
+    echo "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
 
 # Count files and directories in trash
@@ -136,12 +136,13 @@ cmd_restore() {
     
     # Find matching file in trash (latest match by name)
     local found_item
-    found_item=$(find "$TRASH_DIR" -maxdepth 1 -name "${restore_name}-*" -type f -o \
+    # Search at all depths for nested trash directories
+    found_item=$(find "$TRASH_DIR" -name "${restore_name}-*" -type f -o \
                  -name "${restore_name}-*" -type d 2>/dev/null | sort | tail -1)
     
     if [ -z "$found_item" ]; then
         # Try without timestamp suffix
-        found_item=$(find "$TRASH_DIR" -maxdepth 1 -name "$restore_name" 2>/dev/null | tail -1)
+        found_item=$(find "$TRASH_DIR" -name "$restore_name" 2>/dev/null | sort | tail -1)
     fi
     
     if [ -z "$found_item" ]; then
@@ -159,7 +160,7 @@ cmd_restore() {
     if [ "$CONFIRM" = "y" ] || [ "$CONFIRM" = "Y" ]; then
         # Determine original location by stripping timestamp suffix
         local original_name
-        original_name=$(echo "$basename_name" | sed 's/-[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}_[0-9]\{2\}-[0-9]\{2\}-[0-9]\{2\}$//')
+        original_name="${basename_name%-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9]-[0-9][0-9]-[0-9][0-9]}"
         
         if [ -e "$original_name" ]; then
             echo "Warning: '${original_name}' already exists at the original location!"

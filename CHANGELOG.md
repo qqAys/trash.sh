@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- CI: Add ShellCheck static analysis to GitHub Actions workflow
+- `escape_filename()`: Now handles backslashes in addition to double quotes
+- `cmd_restore()`: Search nested trash directories for restoration
 - README alias typo fixed in both EN/CN docs (`/~/trash.sh` → `~/trash.sh`)
 - tests.sh version check updated to match actual version (1.1.1)
 - CI/CD: GitHub Actions workflow for automated testing on push/PR
