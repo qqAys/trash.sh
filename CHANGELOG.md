@@ -6,12 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- README alias typo fixed in both EN/CN docs (`/~/trash.sh` → `~/trash.sh`)
+- tests.sh version check updated to match actual version (1.1.1)
+- CI/CD: GitHub Actions workflow for automated testing on push/PR
+- Comprehensive test suite expanded (13 tests: dry-run, version, help, restore, list, error handling)
+- GitHub issue templates (bug report, feature request)
+- GitHub PR template
+- CONTRIBUTING.md with development guidelines and style guide
 
 ## [1.1.1] - 2026-12-31
 
 ### Fixed
-- Fixed README alias typo (`/~/trash.sh` → `~/trash.sh`) in both English and Chinese docs
-- Updated tests.sh version check to match actual version (1.1.0 → 1.1.1)
 - Fixed --dry-run flag not preventing deletion when used as a positional argument
 - Fixed count_trash nested file double-counting issue
 - Fixed string comparison edge cases
