@@ -82,3 +82,4 @@ Include as much detail as possible, especially:
 - OS and Bash version
 - Steps to reproduce (for bugs)
 - Expected vs actual behavior
+# Trigger
