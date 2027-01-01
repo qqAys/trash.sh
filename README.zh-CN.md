@@ -28,7 +28,7 @@ trash "会议 记录.txt" project/
 trash -- -filename
 trash --list
 trash --restore "会议 记录.txt"
-trash --restore-id 20270102T083015Z-000001
+trash --restore-id 20270102T083015Z-000001-R7pk9wZ2
 ```
 
 - 使用 `-n` 或 `--dry-run` 预览，不创建回收目录。实际移动前输入 `y` 确认。文件名以短横线开头时，在文件名前加 `--`。

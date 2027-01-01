@@ -28,7 +28,7 @@ trash "notes from Monday.txt" project/
 trash -- -filename
 trash --list
 trash --restore "notes from Monday.txt"
-trash --restore-id 20270102T083015Z-000001
+trash --restore-id 20270102T083015Z-000001-R7pk9wZ2
 ```
 
 - Preview with `-n` or `--dry-run` without creating a directory. Confirm a move with `y`. Use `--` before a filename that starts with a dash.
