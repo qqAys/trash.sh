@@ -2,9 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
+    tags: ['v*']
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   shellcheck:
@@ -12,10 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
       - name: Run ShellCheck
-        uses: ludei/action-shellcheck@v1
-        with:
-          severity: warning
+        run: shellcheck trash.sh tests.sh
 
   tests:
     name: Tests
@@ -25,5 +31,31 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check version and release documentation
+        shell: bash
+        run: |
+          version=$(bash trash.sh --version)
+          version=${version#trash.sh v}
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+          fi
+          grep -Fq "## [$version] - " CHANGELOG.md
+          for doc in README.md README.zh-CN.md; do
+            grep -Fq "qqAys/trash.sh/v$version/trash.sh" "$doc"
+          done
       - name: Run tests
-        run: bash tests.sh
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            EXPECTED_VERSION="${GITHUB_REF_NAME#v}" bash tests.sh
+          else
+            bash tests.sh
+          fi
+      - name: Verify failing test exits nonzero
+        run: |
+          status=0
+          output=$(EXPECTED_VERSION=0.0.0 bash tests.sh 2>&1) || status=$?
+          printf '%s\n' "$output"
+          test "$status" -eq 1
+          grep -Fq 'FAIL: expected trash.sh v0.0.0' <<< "$output"
+          grep -Fxq 'SOME TESTS FAILED' <<< "$output"

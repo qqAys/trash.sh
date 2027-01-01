@@ -1,323 +1,240 @@
 #!/bin/bash
-
-# trash.sh — A safer rm alternative that moves files and directories
-# to a trash bin instead of permanently deleting them.
-# https://github.com/qqAys/trash.sh
-
+# Move files to a private, recoverable store. Compatible with Bash 3.2.
 set -euo pipefail
+umask 077
+export LC_COLLATE=C
+unset CDPATH
+VERSION="1.2.1"
 
-# === Configuration ===
-TRASH_DIR="$HOME/.trash"
-VERSION="1.2.0"
-
-# === Helper Functions ===
-
-# Print usage information
 usage() {
-    cat <<EOF
-Usage: trash.sh [OPTION]... FILE...
-
-Move FILE(s) to the trash bin (~/.trash) instead of deleting them permanently.
-As a safe alternative to rm, files are renamed with timestamps and moved to trash.
-
-Options:
-  -c, --clear         Clear the entire trash (requires confirmation)
-  -l, --list          List items in the trash
-  -r, --restore NAME  Restore a file from trash (use --list to see names)
-  -n, --dry-run       Preview actions without executing
-  -h, --help          Show this help message
-  -v, --version       Show version information
-
-Examples:
-  trash.sh file1 file2            Move files to trash
-  trash.sh directory/             Move directory to trash
-  trash.sh -c                     Clear the trash
-  trash.sh -l                     List trash contents
-  trash.sh -r file.txt-2024-01-01 Restore a file
-
-Note: After using trash.sh, you can alias rm to trash.sh for safe deletion:
-  alias rm="trash.sh"
+    cat <<'EOF'
+Usage: trash.sh [--dry-run] [--] FILE...
+  -l, --list          Show IDs, sizes and original paths
+  -r, --restore NAME  Restore the latest exact basename to its original path
+      --restore-id ID Restore a specific entry shown by --list
+  -c, --clear         Permanently delete listed script entries after confirmation
+  -n, --dry-run       Preview moves without writing anything
+  -h, --help          Show help
+  -v, --version       Show version
+Use a dedicated command, e.g. trash.sh -- -file. This is not rm syntax.
+Older ~/.trash entries and Finder's Trash are left alone.
 EOF
 }
 
-# Print version
-version() {
-    echo "trash.sh v${VERSION}"
-}
-
-# Initialize the trash directory
-init_trash() {
-    if [ ! -d "$TRASH_DIR" ]; then
-        mkdir -p "$TRASH_DIR"
-        chmod 700 "$TRASH_DIR"
-    fi
-}
-
-# Escape filename for safe display
-escape_filename() {
-    echo "$1" | sed 's/"/\\"/g'
-}
-
-# Count files and directories in trash
-count_trash() {
-    local file_count dir_count total_size
-    file_count=$(find "$TRASH_DIR" -mindepth 1 -maxdepth 1 -type f 2>/dev/null | wc -l | tr -d ' ')
-    dir_count=$(find "$TRASH_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
-    total_size=$(du -sh "$TRASH_DIR" 2>/dev/null | cut -f1 | tr -d ' ')
-    echo "${file_count:-0} files, ${dir_count:-0} directories, ${total_size:-0} total"
-}
-
-# === Command Handlers ===
-
-# Clear the trash
-cmd_clear() {
-    init_trash
-    
-    local count_info
-    count_info=$(count_trash)
-    
-    echo "Trash contents:"
-    echo "$count_info"
-    echo ""
-    find "$TRASH_DIR" -mindepth 1 2>/dev/null | head -20
-    local remaining
-    remaining=$(find "$TRASH_DIR" -mindepth 1 2>/dev/null | wc -l)
-    if [ "$remaining" -gt 20 ]; then
-        echo "  ... and $((remaining - 20)) more items"
-    fi
-    echo ""
-    echo -n "Are you sure you want to permanently delete all items in the trash? [y/N]: "
-    read -r CONFIRM
-    if [ "$CONFIRM" = "y" ] || [ "$CONFIRM" = "Y" ]; then
-        # Use /bin/rm carefully - only clear contents, not the directory itself
-        if [ -d "$TRASH_DIR" ]; then
-            find "$TRASH_DIR" -mindepth 1 -delete 2>/dev/null || true
-        fi
-        echo "Trash cleared."
-    else
+die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+exists() { [[ -e "$1" || -L "$1" ]]; }
+confirm() {
+    local answer
+    printf '%s [y/N]: ' "$1"
+    IFS= read -r answer || die "Confirmation required."
+    if [[ "$answer" != y && "$answer" != Y ]]; then
         echo "Operation cancelled."
+        exit 0
     fi
 }
 
-# List items in trash
-cmd_list() {
-    init_trash
-    
-    local count_info
-    count_info=$(count_trash)
-    echo "Trash contents (${count_info}):"
-    echo "---"
-    
-    local items
-    items=$(find "$TRASH_DIR" -mindepth 1 2>/dev/null | sort)
-    
-    if [ -z "$items" ]; then
-        echo "(trash is empty)"
-    else
-        echo "$items" | while IFS= read -r item; do
-            local name size type_str
-            name=$(basename "$item")
-            if [ -d "$item" ]; then
-                type_str="dir"
-                size=$(du -sh "$item" 2>/dev/null | cut -f1 | tr -d ' ')
-            else
-                type_str="file"
-                size=$(du -sh "$item" 2>/dev/null | cut -f1 | tr -d ' ')
-            fi
-            printf "  [%s] %s (%s)\n" "$type_str" "$name" "${size:-0}"
-        done
-    fi
-}
-
-# Restore a file from trash
-cmd_restore() {
-    local restore_name="$1"
-    init_trash
-    
-    # Find matching file in trash (latest match by name)
-    local found_item
-    found_item=$(find "$TRASH_DIR" -maxdepth 1 -name "${restore_name}-*" -type f -o \
-                 -name "${restore_name}-*" -type d 2>/dev/null | sort | tail -1)
-    
-    if [ -z "$found_item" ]; then
-        # Try without timestamp suffix
-        found_item=$(find "$TRASH_DIR" -maxdepth 1 -name "$restore_name" 2>/dev/null | tail -1)
-    fi
-    
-    if [ -z "$found_item" ]; then
-        echo "Error: Cannot find '${restore_name}' in trash."
-        echo "Use 'trash.sh --list' to see available items."
-        return 1
-    fi
-    
-    local basename_name
-    basename_name=$(basename "$found_item")
-    
-    echo "Found in trash: $basename_name"
-    echo -n "Restore to original location? [y/N]: "
-    read -r CONFIRM
-    if [ "$CONFIRM" = "y" ] || [ "$CONFIRM" = "Y" ]; then
-        # Determine original location by stripping timestamp suffix
-        local original_name
-        original_name=$(echo "$basename_name" | sed 's/-[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}_[0-9]\{2\}-[0-9]\{2\}-[0-9]\{2\}$//')
-        
-        if [ -e "$original_name" ]; then
-            echo "Warning: '${original_name}' already exists at the original location!"
-            echo -n "Would you like to overwrite it? [y/N]: "
-            read -r OVERWRITE
-            if [ "$OVERWRITE" != "y" ] && [ "$OVERWRITE" != "Y" ]; then
-                echo "Restore cancelled."
-                return 0
-            fi
-        fi
-        
-        mv "$found_item" "$original_name"
-        echo "Restored '${basename_name}' to '${original_name}'."
-    else
-        echo "Restore cancelled."
-    fi
-}
-
-# Show help
-cmd_help() {
-    usage
-}
-
-# === Main Logic ===
-
-# Show version
-if [ "${1:-}" = "--version" ] || [ "${1:-}" = "-v" ]; then
-    version
-    exit 0
-fi
-
-# Show help
-if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
-    usage
-    exit 0
-fi
-
-# Initialize trash
-init_trash
-
-# Handle commands
 case "${1:-}" in
-    -c|--clear)
-        cmd_clear
-        exit 0
-        ;;
-    -l|--list)
-        cmd_list
-        exit 0
-        ;;
-    -r|--restore)
-        if [ $# -lt 2 ]; then
-            echo "Error: --restore requires a filename argument."
-            echo "Use 'trash.sh --list' to see available items."
-            exit 1
-        fi
-        cmd_restore "$2"
-        exit 0
-        ;;
-    -n|--dry-run)
-        # FIX: Set DRY_RUN flag before shifting
-        DRY_RUN=true
-        shift
-        ;;
-    -*)
-        echo "Error: Unknown option '${1}'"
-        echo "Use 'trash.sh --help' for usage information."
-        exit 1
-        ;;
+    -v|--version) echo "trash.sh v$VERSION"; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
 esac
 
-# === Delete Mode ===
-
-# Check for arguments
-if [ $# -eq 0 ]; then
-    echo "Error: No files or directories specified."
-    echo "Use 'trash.sh --help' for usage information."
-    exit 1
+[[ ${HOME:-} == /* && -d "$HOME" ]] || die "HOME must be an absolute directory."
+# Resolve parents physically, never follow the final component of a source.
+physical_dir() {
+    (cd -P -- "$1" && printf '%s.' "$PWD")
+}
+home_path=$(physical_dir "$HOME") || die "Cannot resolve HOME."
+store="${home_path%.}/.trash-sh"
+if exists "$store"; then
+    [[ -d "$store" && ! -L "$store" && -O "$store" && -r "$store" && -x "$store" ]] ||
+        die "Unsafe or inaccessible trash directory."
 fi
 
-# Get dry-run flag
-DRY_RUN="${DRY_RUN:-false}"
-ITEMS_TO_TRASH=()
+# Each atomic directory reservation owns one payload, even for dangling links.
+# NUL termination preserves whitespace, glob characters and trailing newlines.
+read_entry() {
+    local dir=$1
+    [[ ! -L "$store" && ${dir##*/} =~ ^[0-9]{8}T[0-9]{6}Z-[0-9]{6}-[A-Za-z0-9]{8}$ &&
+       -d "$dir" && ! -L "$dir" && -O "$dir" &&
+       -f "$dir/origin" && ! -L "$dir/origin" ]] &&
+        exists "$dir/item" &&
+        IFS= read -r -d '' original < "$dir/origin" &&
+        [[ "$original" == /* && "$original" != */ && "$original" != */. && "$original" != */.. ]]
+}
 
-# Parse items (ignore --dry-run if still in args)
-for arg in "$@"; do
-    case "$arg" in
-        --dry-run|-n)
-            DRY_RUN=true
-            ;;
-        *)
-            ITEMS_TO_TRASH+=("$arg")
-            ;;
-    esac
-done
-
-# Generate timestamp
-TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
-
-# Preview items to be trashed
-for FILE in "${ITEMS_TO_TRASH[@]}"; do
-    if [ -e "$FILE" ] || [ -L "$FILE" ]; then
-        echo "Items to trash:"
-        if [ -d "$FILE" ] && [ ! -L "$FILE" ]; then
-            echo "  Directory: $(escape_filename "$FILE")"
-        else
-            echo "  File: $(escape_filename "$FILE")"
+list_or_clear() {
+    local mode=$1 dir size failed=0 count=0
+    local entries=()
+    for dir in "$store"/*; do
+        exists "$dir" || continue
+        if ! read_entry "$dir"; then
+            printf 'Unrecognized entry left untouched: %q\n' "$dir" >&2
+            failed=1
+            continue
         fi
-    else
-        echo "Warning: '${FILE}' does not exist."
-    fi
-done
-
-# Confirm operation
-if [ "$DRY_RUN" = "false" ]; then
-    echo -n "Are you sure? [Y/N]: "
-    read -r CONFIRM_MOVE
-    if [ "$CONFIRM_MOVE" != "Y" ] && [ "$CONFIRM_MOVE" != "y" ]; then
-        echo "Operation cancelled."
-        exit 0
-    fi
-fi
-
-# Move items to trash
-if [ "$DRY_RUN" = "true" ]; then
-    echo "[DRY RUN] No files were actually deleted."
-else
-for FILE in "${ITEMS_TO_TRASH[@]}"; do
-    if [ -e "$FILE" ] || [ -L "$FILE" ]; then
-        BASENAME=$(basename "$FILE")
-        DEST_NAME="${BASENAME}-${TIMESTAMP}"
-        
-        # Handle name collision by appending a counter
-        if [ -e "$TRASH_DIR/$DEST_NAME" ]; then
-            COUNTER=1
-            while [ -e "$TRASH_DIR/${DEST_NAME}.${COUNTER}" ]; do
-                ((COUNTER++))
-            done
-            DEST_NAME="${DEST_NAME}.${COUNTER}"
-        fi
-        
-        # Attempt move
-        if mv -- "$FILE" "$TRASH_DIR/$DEST_NAME" 2>/dev/null; then
-            echo "Moved $(escape_filename "$FILE") → ${DEST_NAME}"
-        else
-            # Fallback: if mv fails (cross-filesystem), try cp + rm
-            if cp -a -- "$FILE" "$TRASH_DIR/$DEST_NAME" 2>/dev/null && rm -f -- "$FILE" 2>/dev/null; then
-                echo "Moved (copy+remove) $(escape_filename "$FILE") → ${DEST_NAME}"
-            else
-                echo "Error: Failed to move '${FILE}' to trash. It was not deleted."
-                # Clean up partial copy if it exists
-                rm -f "$TRASH_DIR/$DEST_NAME" 2>/dev/null || true
+        entries+=("$dir")
+        count=$((count + 1))
+        size=$(du -sh "$dir/item" | cut -f1) || die "Cannot inspect entry."
+        printf '%s  %s  %q\n' "${dir##*/}" "$size" "$original"
+    done
+    if ((count == 0 && failed == 0)); then echo "(trash is empty)"; fi
+    ((failed == 0)) || return 1
+    if [[ "$mode" == clear && "$count" -gt 0 ]]; then
+        confirm "Permanently delete these $count entries?"
+        for dir in "${entries[@]}"; do
+            if ! read_entry "$dir" || ! /bin/rm -rf -- "$dir/item" ||
+               ! /bin/rm -- "$dir/origin" || ! rmdir "$dir"; then
+                printf 'Failed to clear %q\n' "$dir" >&2
+                failed=1
             fi
+        done
+        ((failed == 0)) || return 1
+        echo "Trash cleared."
+    fi
+}
+
+restore() {
+    local mode=$1 name=$2 dir match='' target='' nested='' path parent
+    [[ -n "$name" && "$name" != */* && "$name" != . && "$name" != .. ]] ||
+        die "Specify one basename or entry ID."
+    # UTC timestamps and zero-padded counters sort chronologically in C locale.
+    for dir in "$store"/*; do
+        read_entry "$dir" || continue
+        if [[ ( "$mode" == id && ${dir##*/} == "$name" ) ||
+              ( "$mode" == name && ${original##*/} == "$name" ) ]]; then
+            match=$dir
+            target=$original
         fi
+    done
+    if [[ -n "$match" ]]; then
+        path="$match/item"
+    elif [[ "$mode" == name ]]; then
+        # Only a unique, literal nested match may be extracted to the cwd.
+        for dir in "$store"/*; do
+            read_entry "$dir" || continue
+            [[ -d "$dir/item" && ! -L "$dir/item" ]] || continue
+            while IFS= read -r -d '' path; do
+                [[ ${path##*/} == "$name" ]] || continue
+                [[ -z "$nested" ]] || die "Ambiguous nested name. Restore the parent by ID."
+                nested=$path
+            done < <(find "$dir/item" -mindepth 1 -print0)
+        done
+        [[ -n "$nested" ]] || die "Cannot find item in trash."
+        path=$nested
+        target="$PWD/$name"
+        printf 'Nested item: %q\n' "$path"
     else
-        echo "Warning: '${FILE}' does not exist."
+        die "Cannot find ID in trash."
+    fi
+    parent=${target%/*}
+    parent=${parent:-/}
+    [[ -d "$parent" ]] || die "Original parent is missing. Recreate it before restoring."
+    if [[ -n "$match" ]]; then
+        local resolved
+        resolved=$(physical_dir "$parent") || die "Cannot open original directory."
+        [[ ${resolved%.} == "$parent" ]] || die "Original directory now resolves elsewhere."
+    fi
+    printf 'Restore to %q\n' "$target"
+    exists "$target" && die "Destination already exists. Move it aside first."
+    confirm "Restore this item?"
+    exists "$target" && die "Destination appeared during confirmation."
+    mv -n -- "$path" "$target" || die "Restore failed."
+    if exists "$path" || ! exists "$target"; then die "Restore incomplete."; fi
+    if [[ -n "$match" ]]; then
+        /bin/rm -- "$match/origin"
+        rmdir "$match"
+    fi
+    printf 'Restored %q\n' "$target"
+}
+
+case "${1:-}" in
+    -c|--clear|-l|--list)
+        [[ $# == 1 ]] || die "List and clear do not take additional arguments."
+        case "$1" in
+            -c|--clear) list_or_clear clear ;;
+            *) list_or_clear list ;;
+        esac
+        exit 0 ;;
+    -r|--restore|--restore-id)
+        [[ $# == 2 ]] || die "Restore requires exactly one basename or ID."
+        if [[ "$1" == --restore-id ]]; then restore id "$2"; else restore name "$2"; fi
+        exit 0 ;;
+esac
+
+dry_run=false
+options=true
+sources=()
+failed=0
+for arg in "$@"; do
+    if [[ "$options" == true ]]; then
+        case "$arg" in
+            --) options=false; continue ;;
+            -n|--dry-run) dry_run=true; continue ;;
+            -*) die "Unknown option '$arg'. Use -- before filenames starting with '-'." ;;
+        esac
+    fi
+    while [[ "$arg" == */ && "$arg" != / ]]; do arg=${arg%/}; done
+    name=${arg##*/}
+    [[ -n "$name" && "$name" != . && "$name" != .. ]] || die "Invalid path."
+    if ! exists "$arg"; then
+        printf 'Error: %q does not exist.\n' "$arg" >&2
+        failed=1
+        continue
+    fi
+    case "$arg" in
+        */*) parent=${arg%/*}; parent=${parent:-/} ;;
+        *) parent=. ;;
+    esac
+    resolved=$(physical_dir "$parent") || die "Cannot resolve parent."
+    parent=${resolved%.}
+    source_path="${parent%/}/$name"
+    # Compare directory identities too, including on case-insensitive volumes.
+    ancestor=$parent
+    while [[ "$ancestor" != / ]]; do
+        [[ ! "$ancestor" -ef "$store" ]] || die "Cannot trash stored items."
+        ancestor=${ancestor%/*}
+        ancestor=${ancestor:-/}
+    done
+    if [[ "$source_path" == "$store" || "$source_path" == "$store/"* ||
+          "$store" == "$source_path/"* || "$source_path" -ef "$store" ]]; then
+        die "Cannot trash the store, its contents or its ancestors."
+    fi
+    sources+=("$source_path")
+    printf 'Move %q\n' "$arg"
+done
+((failed == 0)) || exit 1
+[[ ${sources[0]+present} ]] || die "No files or directories specified."
+if [[ "$dry_run" == true ]]; then echo "[DRY RUN] No files moved."; exit 0; fi
+confirm "Move the listed items to trash?"
+if ! exists "$store"; then mkdir -m 700 "$store" || [[ -d "$store" ]]; fi
+[[ -d "$store" && ! -L "$store" && -O "$store" ]] || die "Unsafe trash directory."
+
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+counter=0
+# Do not reuse a gap below a newer same-second entry after an ID restore.
+for previous in "$store/$stamp"-??????-????????; do
+    suffix=${previous%-*}
+    suffix=${suffix##*-}
+    if [[ $suffix =~ ^[0-9]{6}$ ]]; then counter=$((10#$suffix + 1)); fi
+done
+for source_path in "${sources[@]}"; do
+    # A second process could restore an item while a clear prompt is open.
+    # Never give its stale confirmation the ID of a newly trashed item.
+    ((counter < 1000000)) || die "No free entry IDs."
+    printf -v prefix '%s/%s-%06d' "$store" "$stamp" "$counter"
+    counter=$((counter + 1))
+    entry=$(mktemp -d "$prefix-XXXXXXXX") || die "Cannot reserve trash entry."
+    printf '%s\0' "$source_path" > "$entry/origin"
+    if mv -- "$source_path" "$entry/item"; then
+        printf 'Moved %q [%s]\n' "$source_path" "${entry##*/}"
+    else
+        # Retain partial copies for inspection. Never delete the source on error.
+        if ! exists "$entry/item"; then
+            /bin/rm -- "$entry/origin"
+            rmdir "$entry"
+        fi
+        printf 'Move failed for %q\n' "$source_path" >&2
+        failed=1
     fi
 done
-fi
-
-echo "Done."
+exit "$failed"
