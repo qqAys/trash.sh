@@ -355,6 +355,27 @@ many_entries() {
     run_script --clear <<< y
     [[ $(run_script -l) == *empty* ]]
 }
+stale_clear() {
+    mkdir bin
+    printf '%s\n' '#!/bin/bash' 'echo 20270102T123456Z' > bin/date
+    chmod +x bin/date
+    export PATH="$PWD/bin:$PATH"
+    echo old > first
+    run_script first <<< y
+    local old_id new_id
+    old_id=$(run_script -l | awk 'NR==1 {print $1}')
+    run_script -r first <<< y
+    echo fresh > second
+    run_script second <<< y
+    new_id=$(run_script -l | awk 'NR==1 {print $1}')
+    [[ -n "$new_id" && "$old_id" != "$new_id" ]]
+    reject --restore-id "$old_id"
+    run_script -r second <<< y
+    grep -qx fresh second
+}
+begin_case "same-second replacement cannot reuse a pending clear ID"
+(isolate; stale_clear) >"$sandbox/output.log" 2>&1
+end_case "$?"
 begin_case "Finder and legacy trash are untouched"
 (isolate; private_store) >"$sandbox/output.log" 2>&1
 end_case "$?"

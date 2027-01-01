@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refuse to overwrite existing paths, including dangling symbolic links.
 
 ### Fixed
+- Keep pending clear confirmations from matching newer entries created in the same second.
 - Record original paths and reserve a separate directory for each item, including same-name links.
 - Match literal basenames before considering unique nested matches. Preserve whitespace and unusual filenames.
 - Keep dry runs read-only, require confirmation independently of the environment and propagate failures.
@@ -23,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Check the expected version, including the tag version in tagged CI runs.
 
 ### Tests
-- Restore the 16 previously merged tests and add regression coverage for positional dry-run, restoration, nested restoration, and filename escaping plus 15 isolated safety cases (35 tests total).
+- Restore the 16 previously merged tests and add regression coverage for positional dry-run, restoration, nested restoration, and filename escaping plus 16 isolated safety cases (36 tests total).
 - Verify that a deliberately mismatched version makes the test runner fail on both CI platforms.
 
 ### Documentation
