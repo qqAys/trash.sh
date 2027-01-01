@@ -7,14 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- New items go to a private `~/.trash-sh` store. Existing `~/.trash` files and Finder's Trash are left untouched.
+- List original paths and IDs. Use `--restore-id ID` to select a specific version.
+- Refuse to overwrite existing paths, including dangling symbolic links.
+
 ### Fixed
-- Restore the filename escaping and nested restore changes previously merged in PR #9.
+- Record original paths and reserve a separate directory for each item, including same-name links.
+- Match literal basenames before considering unique nested matches. Preserve whitespace and unusual filenames.
+- Keep dry runs read-only, require confirmation independently of the environment and propagate failures.
 - Restore the expanded tests from PR #10 and require a nonzero exit on any failing test.
 - Use the packaged ShellCheck executable in CI and check both shell scripts.
 - Check the expected version, including the tag version in tagged CI runs.
 
 ### Tests
-- Restore the 16 previously merged tests and add regression coverage for positional dry-run, restoration, nested restoration, and filename escaping (20 tests total).
+- Restore the 16 previously merged tests and add regression coverage for positional dry-run, restoration, nested restoration, and filename escaping plus 15 isolated safety cases (35 tests total).
 - Verify that a deliberately mismatched version makes the test runner fail on both CI platforms.
 
 ### Documentation
@@ -22,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.2.0] - 2027-01-01
 
-Tagged release candidate (the original tag is unchanged).
+Tagged candidate only. No formal release.
 
 ### Changed
 - Bump script version to 1.2.0.
@@ -35,8 +42,6 @@ Tagged release candidate (the original tag is unchanged).
 ## [1.1.1] - 2026-12-31
 
 ### Fixed
-- Fixed README alias typo (`/~/trash.sh` → `~/trash.sh`) in both English and Chinese docs
-- Updated tests.sh version check to match actual version (1.1.0 → 1.1.1)
 - Fixed --dry-run flag not preventing deletion when used as a positional argument
 - Fixed count_trash nested file double-counting issue
 - Fixed string comparison edge cases
@@ -57,7 +62,7 @@ Tagged release candidate (the original tag is unchanged).
 - Added `set -euo pipefail` for strict error handling
 - Updated README with full command reference and usage examples
 
-## [1.1.0] - 2026-12-31
+## Earlier development
 
 ### Added
 - Core script rewrite with full argument parsing
@@ -67,6 +72,5 @@ Tagged release candidate (the original tag is unchanged).
 - MIT License
 
 [Unreleased]: https://github.com/qqAys/trash.sh/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/qqAys/trash.sh/releases/tag/v1.2.0
+[1.2.0]: https://github.com/qqAys/trash.sh/tree/v1.2.0
 [1.1.1]: https://github.com/qqAys/trash.sh/releases/tag/v1.1.1
-[1.1.0]: https://github.com/qqAys/trash.sh/releases/tag/v1.1.0
