@@ -54,7 +54,7 @@ fi
 # NUL termination preserves whitespace, glob characters and trailing newlines.
 read_entry() {
     local dir=$1
-    [[ ! -L "$store" && ${dir##*/} =~ ^[0-9]{8}T[0-9]{6}Z-[0-9]{6}$ &&
+    [[ ! -L "$store" && ${dir##*/} =~ ^[0-9]{8}T[0-9]{6}Z-[0-9]{6}-[A-Za-z0-9]{8}$ &&
        -d "$dir" && ! -L "$dir" && -O "$dir" &&
        -f "$dir/origin" && ! -L "$dir/origin" ]] &&
         exists "$dir/item" &&
@@ -212,18 +212,18 @@ if ! exists "$store"; then mkdir -m 700 "$store" || [[ -d "$store" ]]; fi
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 counter=0
 # Do not reuse a gap below a newer same-second entry after an ID restore.
-for previous in "$store/$stamp"-??????; do
-    suffix=${previous##*-}
+for previous in "$store/$stamp"-??????-????????; do
+    suffix=${previous%-*}
+    suffix=${suffix##*-}
     if [[ $suffix =~ ^[0-9]{6}$ ]]; then counter=$((10#$suffix + 1)); fi
 done
 for source_path in "${sources[@]}"; do
-    while :; do
-        ((counter < 1000000)) || die "No free entry IDs."
-        printf -v entry '%s/%s-%06d' "$store" "$stamp" "$counter"
-        counter=$((counter + 1))
-        if mkdir "$entry" 2>/dev/null; then break; fi
-        if ! exists "$entry"; then die "Cannot reserve trash entry."; fi
-    done
+    # A second process could restore an item while a clear prompt is open.
+    # Never give its stale confirmation the ID of a newly trashed item.
+    ((counter < 1000000)) || die "No free entry IDs."
+    printf -v prefix '%s/%s-%06d' "$store" "$stamp" "$counter"
+    counter=$((counter + 1))
+    entry=$(mktemp -d "$prefix-XXXXXXXX") || die "Cannot reserve trash entry."
     printf '%s\0' "$source_path" > "$entry/origin"
     if mv -- "$source_path" "$entry/item"; then
         printf 'Moved %q [%s]\n' "$source_path" "${entry##*/}"
