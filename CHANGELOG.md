@@ -5,42 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.0] - 2027-01-01
-
-### Added
-- `--list` / `-l`: List all items in the trash with sizes
-- `--restore NAME` / `-r`: Restore a file from trash by base filename
-- `--dry-run` / `-n`: Preview deletion without executing
-- `--version` / `-v`: Show version information
-- `--help` / `-h`: Show full usage information
-- Name collision handling (auto-assigns `.1`, `.2` suffixes)
-- Cross-filesystem fallback (`cp -a` + `rm` when `mv` fails)
-- Symlink support
+## [Unreleased]
 
 ### Fixed
-- Fixed --dry-run flag not preventing deletion when used as a positional argument
-- Fixed count_trash nested file double-counting issue
-- Fixed string comparison edge cases
-- README alias typo fixed in both EN/CN docs (`/~/trash.sh` → `~/trash.sh`)
-- tests.sh version check updated to match actual version (1.1.1)
+- Restore the filename escaping and nested restore changes previously merged in PR #9.
+- Restore the expanded tests from PR #10 and require a nonzero exit on any failing test.
+- Use the packaged ShellCheck executable in CI and check both shell scripts.
+- Check the expected version, including the tag version in tagged CI runs.
 
-### Improved
-- `escape_filename()`: Now handles backslashes in addition to double quotes
-- `cmd_restore()`: Search nested trash directories for restoration
-- Safer trash clearing with `find -mindepth 1 -delete` (preserves `~/.trash` directory)
+### Tests
+- Restore the 16 previously merged tests and add regression coverage for positional dry-run, restoration, nested restoration, and filename escaping (20 tests total).
+- Verify that a deliberately mismatched version makes the test runner fail on both CI platforms.
+
+### Documentation
+- Restore the fuller contributor guide and issue/PR templates from PR #7.
+
+## [1.2.0] - 2027-01-01
+
+Tagged release candidate (the original tag is unchanged).
 
 ### Changed
-- Improved output formatting (trimmed whitespace from `du`/`wc` output)
-- Added `set -euo pipefail` for strict error handling
-- Updated README with full command reference and usage examples
+- Bump script version to 1.2.0.
+- Add repository contribution files and configure a macOS/Linux CI matrix.
 
-### CI/CD
-- GitHub Actions workflow for automated testing on push/PR (ShellCheck + macOS/Linux)
-- Comprehensive test suite expanded to 16 tests
-- GitHub issue templates (bug report, feature request)
-- GitHub PR template
-- CONTRIBUTING.md with development guidelines and style guide
-
+### Known issues
+- The tagged commit omitted previously merged changes from PR #9 and PR #10; its test suite contained four tests rather than 16.
+- The version expectation was stale, the test runner could report a successful exit despite failures, and the ShellCheck action could not be resolved.
 
 ## [1.1.1] - 2026-12-31
 
@@ -76,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README documentation (EN/CN)
 - MIT License
 
-[Unreleased]: https://github.com/qqAys/trash.sh/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/qqAys/trash.sh/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/qqAys/trash.sh/releases/tag/v1.2.0
 [1.1.1]: https://github.com/qqAys/trash.sh/releases/tag/v1.1.1
 [1.1.0]: https://github.com/qqAys/trash.sh/releases/tag/v1.1.0
