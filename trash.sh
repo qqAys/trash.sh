@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 export LC_COLLATE=C
 unset CDPATH
-VERSION="1.2.0"
+VERSION="1.2.1"
 
 usage() {
     cat <<'EOF'

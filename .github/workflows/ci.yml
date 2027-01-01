@@ -7,6 +7,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   shellcheck:
     name: ShellCheck
@@ -28,6 +31,18 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check version and release documentation
+        shell: bash
+        run: |
+          version=$(bash trash.sh --version)
+          version=${version#trash.sh v}
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+          fi
+          grep -Fq "## [$version] - " CHANGELOG.md
+          for doc in README.md README.zh-CN.md; do
+            grep -Fq "qqAys/trash.sh/v$version/trash.sh" "$doc"
+          done
       - name: Run tests
         shell: bash
         run: |

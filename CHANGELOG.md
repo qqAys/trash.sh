@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2027-01-02
+
 ### Changed
 - New items go to a private `~/.trash-sh` store. Existing `~/.trash` files and Finder's Trash are left untouched.
 - List original paths and IDs. Use `--restore-id ID` to select a specific version.
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Verify that a deliberately mismatched version makes the test runner fail on both CI platforms.
 
 ### Documentation
+- Recommend a dedicated command and pinned download in both languages. Document old trash recovery.
 - Restore the fuller contributor guide and issue/PR templates from PR #7.
 
 ## [1.2.0] - 2027-01-01
@@ -71,6 +74,7 @@ Tagged candidate only. No formal release.
 - README documentation (EN/CN)
 - MIT License
 
-[Unreleased]: https://github.com/qqAys/trash.sh/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/qqAys/trash.sh/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/qqAys/trash.sh/releases/tag/v1.2.1
 [1.2.0]: https://github.com/qqAys/trash.sh/tree/v1.2.0
 [1.1.1]: https://github.com/qqAys/trash.sh/releases/tag/v1.1.1

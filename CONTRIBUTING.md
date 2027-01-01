@@ -82,3 +82,11 @@ Include as much detail as possible, especially:
 - OS and Bash version
 - Steps to reproduce (for bugs)
 - Expected vs actual behavior
+
+## Release checklist
+
+1. Prepare a version PR from current main. Update the script version, test expectation, both pinned download links and the changelog. Keep new work under Unreleased until release preparation.
+2. Run Bash syntax checks, ShellCheck and the full suite on an isolated HOME. Confirm that `EXPECTED_VERSION=0.0.0 bash tests.sh` exits 1 with just the expected version mismatch. Inspect the logs for both platforms.
+3. Merge the exact reviewed head through branch protection. Verify the resulting main SHA and its CI again. Never force-push main.
+4. Use a new tag on that tested SHA. Verify tag CI, upload the matching script and checksum, then publish with approval. Check that the release is public, stable and latest and the downloaded file matches the tag.
+5. If validation fails, stop publishing. Keep existing tags and stored files intact. Correct the problem through a new PR and version. Never use a legacy clear command as a rollback.
